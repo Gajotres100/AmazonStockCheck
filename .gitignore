@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Holds the ntfy topic and Telegram bot token - both are credentials.
+config.json
+
+# Local run history.
+stock-log.csv
+stock-log-old.csv
+console.log
