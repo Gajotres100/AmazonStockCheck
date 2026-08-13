@@ -1,0 +1,6 @@
+# docker-entrypoint.sh se izvrsava u Linux kontejneru. S CRLF-om zavrsi "\r"
+# u shebangu i kontejner pukne s "no such file or directory" - poruka koja
+# uopce ne upucuje na uzrok.
+*.sh text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf

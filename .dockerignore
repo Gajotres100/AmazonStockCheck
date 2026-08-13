@@ -1,0 +1,18 @@
+# config.json drzi ntfy temu i Telegram token. Imidz je JAVAN - ovo nikad
+# ne smije uci unutra. Konfiguracija se u kontejneru generira iz env varijabli
+# (vidi docker-entrypoint.sh), a tajne dolaze kao Container Apps secrets.
+config.json
+
+# Lokalna povijest.
+stock-log.csv
+stock-log-old.csv
+console.log
+
+bin/
+obj/
+.vs/
+.git/
+*.user
+*.suo
+Dockerfile
+.dockerignore
