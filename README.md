@@ -71,6 +71,36 @@ it can post as the bot.
 
 Verify either one with `--test-notify` before you need it.
 
+## Configuration
+
+`config.json` is created with defaults on first run; `config.example.json` shows every key.
+**It is gitignored on purpose** — it holds the ntfy topic and the Telegram bot token, both of
+which are credentials. Keep real values out of `Config.cs` too, since those defaults are
+committed.
+
+Every key is documented in [docs/commands.md](docs/commands.md) alongside the flag that
+overrides it.
+
+## Docker
+
+The image carries no configuration. `docker-entrypoint.sh` writes `config.json` from
+environment variables at startup, so secrets arrive at run time and never enter the image —
+which is why `config.json` is also in `.dockerignore`.
+
+| Variable | Meaning |
+| --- | --- |
+| `WEBHOOK_URL` | ntfy topic URL, or a Discord/Slack webhook |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram bot and target channel |
+| `MARKETPLACE` | Amazon host (default `www.amazon.in`) |
+| `INTERVAL_SECONDS`, `MIN_INTERVAL_SECONDS`, `MAX_INTERVAL_SECONDS` | Pacing bounds |
+| `ACCEPT_LANGUAGE` | Accept-Language header |
+
+ASINs are passed as arguments, not environment variables:
+
+```bash
+docker run --rm -e TELEGRAM_BOT_TOKEN=... -e TELEGRAM_CHAT_ID=@yourchannel amazonstockcheck -a B093QF35KZ --fast
+```
+
 ## Statuses
 
 | Status | Meaning | Alerts? |
