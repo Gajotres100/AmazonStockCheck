@@ -83,6 +83,8 @@ public static partial class ProductParser
         return new ProductStatus(asin, availability, title, price, availabilityText)
         {
             DeliverTo = ExtractDeliverTo(html),
+            Merchant = Clean(FirstGroup(MerchantRegex(), html)),
+            StockHint = Clean(FirstGroup(StockHintRegex(), html)),
         };
     }
 
@@ -312,6 +314,14 @@ public static partial class ProductParser
 
     [GeneratedRegex("""<span[^>]*\sid="title"[^>]*>(.*?)</span>""", RegexOptions.Singleline)]
     private static partial Regex MobileTitleRegex();
+
+    [GeneratedRegex("""name="merchantID"\s+value="([A-Z0-9]{8,20})""")]
+    private static partial Regex MerchantRegex();
+
+    // Deliberately searched page-wide: on some layouts the visible availability block is empty
+    // while this sentence still sits elsewhere in the markup.
+    [GeneratedRegex("""(Only \d+ left in stock[^<]{0,40})""")]
+    private static partial Regex StockHintRegex();
 
     [GeneratedRegex("""<span[^>]*\sid="glow-ingress-single-line"[^>]*>(.*?)</span>""", RegexOptions.Singleline)]
     private static partial Regex GlowSingleLineRegex();

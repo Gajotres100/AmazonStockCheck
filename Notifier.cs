@@ -27,6 +27,8 @@ public sealed class Notifier : IDisposable
         var extras = new List<string>();
         if (status.Price is not null) extras.Add(status.Price);
         if (status.Source.Length > 0) extras.Add($"{status.Source} {status.Bytes / 1024} KB");
+        if (status.Merchant is not null) extras.Add($"seller {status.Merchant}");
+        if (status.StockHint is not null) extras.Add(status.StockHint);
         if (status.DeliverTo is not null) extras.Add(status.DeliverTo);
         if (status.Detail is not null) extras.Add(status.Detail);
         else if (status.RawAvailabilityText is { Length: > 0 } raw) extras.Add(raw.Length > 70 ? raw[..70] + "..." : raw);
@@ -61,9 +63,22 @@ public sealed class Notifier : IDisposable
         if (_config.OpenBrowserWhenInStock)
             TryOpenBrowser(status.Url);
 
-        await BroadcastAsync(
-            $"Back in stock: {status.Title ?? status.Asin}\n{status.Price}\n{status.Url}",
-            status, ct);
+        await BroadcastAsync(BuildAlertText(status), status, ct);
+    }
+
+    /// <summary>
+    /// The alert carries what the page actually claimed, not merely that it claimed something.
+    /// A listing showing a buy box does not always survive the cart, and the seller plus
+    /// Amazon's quantity sentence are the only clues available before trying.
+    /// </summary>
+    private static string BuildAlertText(ProductStatus status)
+    {
+        var lines = new List<string> { $"Back in stock: {status.Title ?? status.Asin}" };
+        if (status.Price is not null) lines.Add(status.Price);
+        if (status.StockHint is not null) lines.Add(status.StockHint);
+        if (status.Merchant is not null) lines.Add($"seller {status.Merchant}");
+        lines.Add(status.Url);
+        return string.Join(System.Environment.NewLine, lines);
     }
 
     private bool WebhookConfigured => !string.IsNullOrWhiteSpace(_config.WebhookUrl);
@@ -255,7 +270,7 @@ public sealed class Notifier : IDisposable
         {
             var path = _config.LogFile;
             if (!File.Exists(path))
-                File.AppendAllText(path, "timestamp,asin,availability,price,source,bytes,deliverTo,title,detail\n");
+                File.AppendAllText(path, "timestamp,asin,availability,price,source,bytes,merchant,stockHint,deliverTo,title,detail\n");
 
             var line = string.Join(',',
                 Csv(DateTime.Now.ToString("s", CultureInfo.InvariantCulture)),
@@ -264,6 +279,8 @@ public sealed class Notifier : IDisposable
                 Csv(status.Price),
                 Csv(status.Source),
                 Csv(status.Bytes.ToString(CultureInfo.InvariantCulture)),
+                Csv(status.Merchant),
+                Csv(status.StockHint),
                 Csv(status.DeliverTo),
                 Csv(status.Title),
                 Csv(status.Detail ?? status.RawAvailabilityText));

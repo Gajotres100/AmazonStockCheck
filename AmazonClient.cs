@@ -110,7 +110,7 @@ public sealed class AmazonClient : IDisposable
         await WarmUpAsync(ct);
 
         if (_endpoint == Endpoint.Mobile)
-            return await FetchAsync(asin, mobile: true, ct);
+            return await EnrichAsync(await FetchAsync(asin, mobile: true, ct), asin, ct);
 
         var status = await FetchAsync(asin, mobile: false, ct);
 
@@ -121,10 +121,41 @@ public sealed class AmazonClient : IDisposable
         {
             await Task.Delay(TimeSpan.FromSeconds(2 + _random.NextDouble() * 2), ct);
             var fallback = await FetchAsync(asin, mobile: true, ct);
-            if (fallback.IsConclusive) return fallback;
+            if (fallback.IsConclusive) return await EnrichAsync(fallback, asin, ct);
         }
 
-        return status;
+        return await EnrichAsync(status, asin, ct);
+    }
+
+    /// <summary>
+    /// Fills in the buy-box merchant and Amazon's quantity sentence for a result that says the
+    /// item is buyable.
+    ///
+    /// Only the desktop layout carries these; the mobile page we normally poll leaves the
+    /// availability block empty. They are worth one extra request because a listing that shows
+    /// a buy box yet fails at the cart is the main way an alert wastes the person's time - and
+    /// without recording what the page said, there is no way to tell the two apart later.
+    /// Nothing here can change the verdict: a failed or blocked enrichment just leaves the
+    /// fields empty.
+    /// </summary>
+    private async Task<ProductStatus> EnrichAsync(ProductStatus status, string asin, CancellationToken ct)
+    {
+        if (!_config.EnrichOnDetection || !status.IsBuyable) return status;
+        if (status.Merchant is not null && status.StockHint is not null) return status;
+
+        await Task.Delay(TimeSpan.FromSeconds(1 + _random.NextDouble()), ct);
+        var raw = await FetchRawAsync(asin, mobile: false, ct);
+        if (raw.Error is not null || raw.StatusCode is not (>= 200 and < 300) || raw.Html is null)
+            return status;
+
+        var desktop = ProductParser.Parse(asin, raw.Html);
+        if (desktop.Availability == Availability.Blocked) return status;
+
+        return status with
+        {
+            Merchant = status.Merchant ?? desktop.Merchant,
+            StockHint = status.StockHint ?? desktop.StockHint,
+        };
     }
 
     /// <summary>One HTTP request, with no interpretation of the body. Used by diagnostics.</summary>

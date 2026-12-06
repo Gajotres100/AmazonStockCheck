@@ -89,6 +89,12 @@ public sealed class Config
     /// </summary>
     public string TelegramApiBase { get; set; } = "https://api.telegram.org";
 
+    /// <summary>
+    /// On a buyable result, spend one extra desktop request to record the buy-box merchant and
+    /// Amazon's "Only N left" sentence. Costs nothing when nothing is in stock.
+    /// </summary>
+    public bool EnrichOnDetection { get; set; } = true;
+
     /// <summary>Repeat the alert on every sweep while the item stays buyable.</summary>
     public bool RepeatAlertWhileInStock { get; set; } = false;
 

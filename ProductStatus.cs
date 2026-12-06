@@ -46,6 +46,19 @@ public sealed record ProductStatus(
     /// </summary>
     public string? DeliverTo { get; init; }
 
+    /// <summary>
+    /// The merchant holding the buy box, e.g. A1G3PUPKCIO8DY. A listing that shows a buy box
+    /// but cannot actually be bought has so far always belonged to one particular seller, so
+    /// this is recorded to find out whether that holds.
+    /// </summary>
+    public string? Merchant { get; init; }
+
+    /// <summary>
+    /// Amazon's own quantity sentence, e.g. "Only 1 left in stock." It is not always rendered
+    /// in the visible availability block, so it is searched for across the whole page.
+    /// </summary>
+    public string? StockHint { get; init; }
+
     public bool IsBuyable => Availability is Availability.InStock or Availability.OtherSellersOnly;
 
     /// <summary>True when the check produced a real answer about stock, not a block/error.</summary>
