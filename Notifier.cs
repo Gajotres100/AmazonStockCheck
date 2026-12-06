@@ -71,15 +71,24 @@ public sealed class Notifier : IDisposable
     /// A listing showing a buy box does not always survive the cart, and the seller plus
     /// Amazon's quantity sentence are the only clues available before trying.
     /// </summary>
-    private static string BuildAlertText(ProductStatus status)
+    private string BuildAlertText(ProductStatus status)
     {
         var lines = new List<string> { $"Back in stock: {status.Title ?? status.Asin}" };
         if (status.Price is not null) lines.Add(status.Price);
         if (status.StockHint is not null) lines.Add(status.StockHint);
         if (status.Merchant is not null) lines.Add($"seller {status.Merchant}");
         lines.Add(status.Url);
+        lines.Add("Add to cart: " + CartUrlFor(status.Asin));
         return string.Join(System.Environment.NewLine, lines);
     }
+
+    /// <summary>
+    /// Adds the item straight to the cart in whatever browser opens it. When the stock is
+    /// phantom this fails at once, which is a faster way to find out than going through
+    /// Buy Now and into checkout.
+    /// </summary>
+    private string CartUrlFor(string asin) =>
+        $"https://{_config.Marketplace}/gp/aws/cart/add.html?ASIN.1={asin}&Quantity.1=1";
 
     private bool WebhookConfigured => !string.IsNullOrWhiteSpace(_config.WebhookUrl);
 
@@ -253,6 +262,9 @@ public sealed class Notifier : IDisposable
             request.Headers.TryAddWithoutValidation("Priority", "urgent");
             request.Headers.TryAddWithoutValidation("Tags", "shopping_cart");
             request.Headers.TryAddWithoutValidation("Click", status.Url);
+            // A tappable button that lands one step further along than the product page.
+            request.Headers.TryAddWithoutValidation(
+                "Actions", $"view, Add to cart, {CartUrlFor(status.Asin)}, clear=true");
             return request;
         }
 
